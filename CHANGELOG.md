@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Accept backtick raw strings as stream-selector matcher values, as Loki does
+  (Grafana Logs Drilldown sends `` {service_name=~`.+`} ``). Commas, braces and
+  double quotes inside a raw string no longer split or end the selector.
 - Decode double-quoted selector and pipeline values once, preserving raw-string
   backslashes and rejecting malformed escapes.
 - Detect selector operators before the value so operator-like text inside a
