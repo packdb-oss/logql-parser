@@ -1100,19 +1100,16 @@ fn parse_log_query_with_remainder(input: &str) -> Result<(LogQuery, &str), Parse
 // Selector parsing
 // ---------------------------------------------------------------------------
 
+/// Find the selector's closing `}`, skipping both interpreted (`"..."`) and
+/// raw (`` `...` ``) strings so a brace inside a value does not end it.
 fn find_closing_brace(s: &str) -> Option<usize> {
-    let mut in_quotes = false;
-    let mut escape = false;
+    let mut scanner = QuoteScanner::new();
     for (i, ch) in s.char_indices() {
-        if escape {
-            escape = false;
+        if scanner.advance(ch) {
             continue;
         }
-        match ch {
-            '\\' => escape = true,
-            '"' => in_quotes = !in_quotes,
-            '}' if !in_quotes && i > 0 => return Some(i),
-            _ => {}
+        if ch == '}' && i > 0 {
+            return Some(i);
         }
     }
     None
@@ -1138,21 +1135,14 @@ fn parse_selector_matchers(body: &str) -> Result<Vec<LabelMatcher>, ParseError> 
 fn split_on_unquoted_comma(body: &str) -> Vec<&str> {
     let mut parts = Vec::new();
     let mut start = 0;
-    let mut in_quotes = false;
-    let mut escape = false;
+    let mut scanner = QuoteScanner::new();
     for (i, ch) in body.char_indices() {
-        if escape {
-            escape = false;
+        if scanner.advance(ch) {
             continue;
         }
-        match ch {
-            '\\' => escape = true,
-            '"' => in_quotes = !in_quotes,
-            ',' if !in_quotes => {
-                parts.push(&body[start..i]);
-                start = i + 1;
-            }
-            _ => {}
+        if ch == ',' {
+            parts.push(&body[start..i]);
+            start = i + 1;
         }
     }
     parts.push(&body[start..]);
@@ -1161,7 +1151,7 @@ fn split_on_unquoted_comma(body: &str) -> Vec<&str> {
 
 fn parse_single_matcher(s: &str) -> Result<LabelMatcher, ParseError> {
     // An operator belongs to the label prefix, never to the quoted value.
-    let prefix = s.split('"').next().unwrap_or("");
+    let prefix = s.split(['"', '`']).next().unwrap_or("");
     let pos = prefix
         .find(['=', '!'])
         .ok_or_else(|| ParseError::Syntax(format!("no match operator found in '{s}'")))?;
@@ -1181,7 +1171,8 @@ fn parse_single_matcher(s: &str) -> Result<LabelMatcher, ParseError> {
         )));
     };
     let rest = rest.trim();
-    if !rest.starts_with('"') {
+    // Interpreted (`"..."`, escapes decoded) or raw (`` `...` ``, verbatim).
+    if !rest.starts_with(['"', '`']) {
         return Err(ParseError::Syntax(format!(
             "matcher value must be quoted in '{s}'"
         )));

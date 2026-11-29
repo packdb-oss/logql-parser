@@ -8,7 +8,7 @@ unrecognised construct. "Rejected" means `parse` returns an error.
 
 | Area | Constructs |
 | --- | --- |
-| Stream selector | `{label="v"}` with `=`, `!=`, `=~`, `!~`; several matchers |
+| Stream selector | `{label="v"}` or `` {label=`v`} `` with `=`, `!=`, `=~`, `!~`; several matchers |
 | Line filters | `\|=`, `!=`, `\|~`, `!~` with double-quoted or backtick strings; chained filters |
 | Parser stages | `\| json`, `\| logfmt` (optionally with a label list), `\| regexp "…"`, `\| pattern "…"` |
 | Label stages | `\| keep a, b`, `\| drop a, b`, `\| line_format "…"`, `\| label_format dst=src, dst="…"` |
@@ -23,7 +23,8 @@ unrecognised construct. "Rejected" means `parse` returns an error.
 
 Double-quoted strings decode [Go interpreted-string escapes](https://go.dev/ref/spec#String_literals)
 once in selectors and pipeline stages. A literal backslash must therefore be
-escaped as `\\`; backtick pipeline strings keep backslashes literally. Raw-string
+escaped as `\\`; backtick strings, in selectors and pipeline stages, keep
+backslashes literally. Raw-string
 carriage returns are discarded. Regex backslashes require the usual extra
 escaping in double-quoted strings, or a backtick string.
 
